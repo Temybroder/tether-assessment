@@ -17,11 +17,11 @@ I went with the event log approach instead because the problem it solves is simp
 
 ### Key design choices
 
-The biggest thing I wanted to avoid was any kind of shared mutable state. Every action in the system is an immutable event — once created, it never changes. The orderbook at any point is just what you get when you replay all the events in order. That makes the whole thing a lot easier to reason about.
+The biggest thing I wanted to avoid was any kind of shared mutable state. Every action in the system is an immutable event; once created, it never changes. The orderbook at any point is just what you get when you replay all the events in order. That makes the whole thing a lot easier to reason about.
 
-Ordering was the trickiest part to get right. Messages arrive out of order over the network, and if two nodes apply the same events in different sequences you end up with diverged state. The fix is Lamport timestamps — each node maintains a logical clock and every event gets stamped with it. When events share the same timestamp (two nodes submitted at roughly the same moment), the nodeId breaks the tie lexicographically. That's enough to give every node an identical sort order regardless of when messages actually showed up.
+Ordering was the trickiest part to get right. Messages arrive out of order over the network, and if two nodes apply the same events in different sequences you end up with diverged state. The fix is Lamport timestamps; each node maintains a logical clock and every event gets stamped with it. When events share the same timestamp (two nodes submitted at roughly the same moment), the nodeId breaks the tie lexicographically. That's enough to give every node an identical sort order regardless of when messages actually showed up.
 
-Duplicate delivery is handled by keeping a Map of seen event IDs. `EventLog.add()` just ignores anything it's already stored — the operation is idempotent, so re-broadcasting events as a catch-up mechanism is safe.
+Duplicate delivery is handled by keeping a Map of seen event IDs. `EventLog.add()` just ignores anything it's already stored; the operation is idempotent, so re-broadcasting events as a catch-up mechanism is safe.
 
 For eventual consistency there's a pull-sync that runs every 5 seconds. Each node asks a peer for any events it might have missed since its last known Lamport time. This means a node that starts late or briefly goes offline will catch up on its own without needing any special recovery logic.
 
